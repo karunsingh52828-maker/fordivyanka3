@@ -1,0 +1,563 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Healing — Apsara</title>
+
+<style>
+  /* 🔥 FIXED FULLSCREEN BLURRED BACKGROUND */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: url('dyam.jpg') center/cover no-repeat;
+    filter: blur(18px) brightness(0.45);
+    z-index: -1;
+  }
+
+  :root{
+    --accent:#ff4d90;
+    --bg: transparent; /* NO BLACK */
+  }
+
+  html,body{
+    height:100%;
+    margin:0;
+    background: transparent !important; /* FIXED */
+    color:#fff;
+    font-family:Inter, Poppins, sans-serif;
+    overflow:hidden;
+  }
+
+  /* PROGRESS BAR */
+  .progress-wrap{
+    position:fixed;top:18px;left:50%;transform:translateX(-50%);
+    width:92%;max-width:900px;height:18px;border-radius:12px;
+    background:rgba(255,255,255,0.06);
+    box-shadow:0 6px 20px rgba(0,0,0,0.6);
+    backdrop-filter:blur(6px);z-index:50
+  }
+  .progress{
+    height:100%;width:0%;border-radius:12px;
+    background:linear-gradient(90deg,var(--accent),#ff9ab8);
+    transition:width 900ms cubic-bezier(.2,.9,.2,1)
+  }
+
+  /* STAGE BUTTONS */
+  .stages-row{
+    position:fixed;top:52px;left:50%;transform:translateX(-50%);
+    width:92%;max-width:900px;display:flex;justify-content:space-between;
+    gap:10px;z-index:49
+  }
+  .stage-pill{
+    flex:1;padding:10px 12px;border-radius:10px;text-align:center;
+    font-weight:600;font-size:0.95rem;opacity:0.45;
+    transition:all .35s; cursor:pointer;
+  }
+  .stage-pill.active{
+    opacity:1;transform:translateY(-6px);
+    box-shadow:0 8px 30px rgba(255,77,144,0.12);
+    background:linear-gradient(180deg,rgba(255,255,255,0.03),
+    rgba(255,255,255,0.01));
+  }
+
+  /* BIRTHDAY TIMER */
+  #birthdayTimer {
+    position: fixed;
+    top: 120px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 92%;
+    max-width: 900px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: var(--accent);
+    user-select: none;
+    z-index: 49;
+    font-family: 'Poppins', sans-serif;
+    letter-spacing: 0.5px;
+  }
+
+  /* MAIN LAYOUT */
+  .center{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;padding:20px;z-index:40
+  }
+
+  .stage-title{
+    margin-top:80px;font-size:1.6rem;font-weight:700;
+    letter-spacing:0.2px
+  }
+
+  .controls{
+    margin-top:18px;display:flex;gap:14px;align-items:center
+  }
+
+  .btn{
+    background:transparent;border:1px solid rgba(255,255,255,0.12);
+    padding:10px 18px;border-radius:12px;color:#fff;
+    font-weight:600;cursor:pointer
+  }
+  .btn.play{border-color:var(--accent);
+    box-shadow:0 6px 30px rgba(255,77,144,0.08)}
+  .btn.disabled{opacity:0.45;cursor:not-allowed}
+
+  /* LYRICS BOX */
+  .lyrics{
+    margin-top:36px;max-width:900px;width:86%;min-height:160px;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:18px;border-radius:14px;color:#f8f8f8;position:relative;
+    overflow:hidden;font-weight:700;letter-spacing:1px;
+    text-shadow: 0 0 12px rgba(255, 30, 60, 0.55);
+    white-space: pre-line;
+    font-size: 2.2rem;
+  }
+  /* Smaller lyrics font size for Stage 5 */
+  .stage-5-lyrics {
+    font-size: 1.2rem !important;
+  }
+
+  /* SPIRAL ANIMATION */
+  .spiral {
+    animation: spiralAnim 2.5s ease-in-out infinite;
+  }
+  @keyframes spiralAnim {
+    0% {transform: scale(1) rotate(0deg);color:#ff2b4f;}
+    50% {transform: scale(1.2) rotate(20deg);color:#ffb3c6;}
+    100%{transform: scale(1) rotate(0deg);color:#ff2b4f;}
+  }
+
+  .final{
+    margin-top:22px;font-size:1.5rem;color:var(--accent);
+    font-weight:800;display:none
+  }
+
+  /* SMOKE */
+  .smoke-wrap{position:fixed;left:0;right:0;bottom:-30vh;height:70vh;
+    pointer-events:none;z-index:10;overflow:hidden}
+  .smoke{position:absolute;left:50%;width:120%;height:120%;
+    transform:translateX(-50%);
+    background:radial-gradient(closest-side, rgba(255,255,255,0.06),
+    rgba(255,255,255,0.01) 40%, transparent 60%);
+    filter:blur(30px);opacity:0.12;animation:rise 16s linear infinite}
+  .smoke.s2{left:20%;animation-duration:20s;opacity:0.07;filter:blur(40px)}
+  .smoke.s3{left:80%;animation-duration:24s;opacity:0.09;filter:blur(38px)}
+
+  @keyframes rise{
+    0%{transform:translateX(-50%) translateY(40vh) scale(0.9)}
+    50%{opacity:0.14}
+    100%{transform:translateX(-50%) translateY(-40vh) scale(1.25);opacity:0}
+  }
+
+  /* VIDEO */
+  #videoContainer {
+    display: none;
+    margin-top: 36px;
+    max-width: 900px;
+    width: 86%;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 0 20px rgba(255, 77, 144, 0.4);
+  }
+  video {
+    width: 100%;height: auto;display: block;border-radius: 14px;
+    background: black;
+  }
+
+  @media (max-width:520px){
+    .stage-title{font-size:1.2rem}
+    .lyrics{font-size:1.6rem;min-height:120px}
+  }
+</style>
+</head>
+<body>
+
+  <div class="progress-wrap" aria-hidden>
+    <div class="progress" id="progressBar"></div>
+  </div>
+
+  <div class="stages-row" id="stagesRow">
+    <div class="stage-pill active" data-stage="0">1) Beedi Lelo Babe</div>
+    <div class="stage-pill" data-stage="1">2) What I Think You Are Like</div>
+    <div class="stage-pill" data-stage="2">3) What I Learned</div>
+    <div class="stage-pill" data-stage="3">4) How I Will Be When You Are Back</div>
+    <div class="stage-pill" data-stage="4">5) Final Letter</div>
+  </div>
+
+  <!-- Birthday countdown timer below the stage buttons -->
+  <div id="birthdayTimer" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="center">
+    <div class="stage-title" id="stageTitle">Beedi Lelo Babe</div>
+
+    <div class="controls">
+      <button class="btn play" id="playBtn">Play Music</button>
+      <button class="btn" id="nextBtn" disabled>Next</button>
+    </div>
+
+    <div class="lyrics" id="lyricsArea">Your lyrics will appear here...</div>
+
+    <div id="videoContainer">
+      <video id="stage4Video" muted preload="metadata" playsinline>
+        <source src="your-video.mp4" type="video/mp4" />
+        Your browser does not support the video tag.
+      </video>
+      <audio id="stage4Audio" preload="metadata" src="your-audio.mp3"></audio>
+    </div>
+
+    <div class="final" id="finalMsg">🎉 Congratulations — You are now fully recovered, Apsara</div>
+  </div>
+
+  <div class="smoke-wrap" aria-hidden>
+    <div class="smoke s1"></div>
+    <div class="smoke s2"></div>
+    <div class="smoke s3"></div>
+  </div>
+
+<script>
+/* ⭐ YOUR STAGES */
+const STAGES = [
+  {
+    title: 'Beedi Lelo Babe 🚬',
+    type: 'audio',
+    audio: 'stage1.mp3',
+    lyrics: [
+      { start: 24, end: 26, text: 'Naa lihaaf~~ 🛏️🧵' },
+      { start: 27, end: 30, text: 'Naa gilaf, naa lihaf 😮‍💨🧊' },
+      { start: 31, end: 33, text: 'Thandi hawa bhi khilaf 🌬️🥶' },
+      { start: 34, end: 36, text: 'Sasuri~ee, he-he-he 🤣💀' },
+      { start: 37, end: 38, text: 'Naa gilaf, naa lihaf 🧊🛏️' },
+      { start: 39, end: 40, text: 'Thandi hawa bhi khilaf 🌬️😵‍💫' },
+      { start: 40, end: 44, text: 'Sasuri~ee 😆🔥' },
+      { start: 44, end: 45, text: 'Ho itani sardi hai 🥶❄️' },
+      { start: 46, end: 51, text: 'Kisika lihaf lehi leh~ye~ye~ 😏🛏️❤️‍🔥' },
+      { start: 52, end: 54, text: 'Ho ja padosi ke chuleh se 🏠🔥' },
+      { start: 54, end: 56, text: 'Aag lehi leh 🔥🪵' },
+      { start: 56, end: 59, text: 'Ja padosi ke chuleh se 🏘️🔥' },
+      { start: 60, end: 62, text: 'Aag lehi leh~ 🔥😉' },
+      { start: 62, end: 66, text: 'Haa~ Beedi jalayile~ 🚬🔥' },
+      { start: 67, end: 70, text: 'Jigar se piya~ ❤️🔥' },
+      { start: 71, end: 73, text: 'Jigarma badi aag hai ❤️‍🔥😮‍💨' }
+    ]
+  },
+  {
+    title: 'What I Think You Are Like',
+    type: 'audio',
+    audio: 'stage2.mp3',
+    lyrics: [
+      { start: 3, end: 5, text: 'Jungle mein aaj mungle karungi 🌴🐯🔥' },
+      { start: 6, end: 8, text: 'Bhooke shero se khelungi mein 🦁😤💪' },
+      { start: 9, end: 13, text: 'Makhan jaisi hateli pe jalte angare le lungi mein 🧈🔥✋' },
+      { start: 14, end: 16, text: 'Haye, gehre paani ki machli hoon raja 🌊🐟😉' },
+      { start: 17, end: 18, text: 'Ghat, ghat, dariya mein ghumi hoon mein 🚣‍♀️🌊😌' },
+      { start: 20, end: 23, text: 'Teri nazron ki lehro se harke aaj doobi hoon mein 👀🌊❤️' },
+      { start: 24, end: 26, text: 'Oye, jaanleva jalwa hai 💥🔥😍' },
+      { start: 27, end: 29, text: 'Dekhne mein halwa hai 😋🍯😉' },
+      { start: 30, end: 32, text: 'Jaanleva jalwa Dekhne mein halwa hai 💃🔥🍯' },
+      { start: 33, end: 34, text: 'Pyaar se paros dungi dhund le zara 🍽️❤️😉' },
+      { start: 35, end: 37, text: 'Yeh toh trailer hai, 🎬🔥😏' },
+      { start: 38, end: 39, text: 'puri fillum dikhane aayi 📽️💃🔥' },
+      { start: 40, end: 42, text: 'Husn ke tili se ✨😍' },
+      { start: 43, end: 45, text: 'Beedi, chilam jalane aayi 🚬🔥😌' },
+      { start: 46, end: 50, text: 'Aayi chikni chameli Chupke akeli Pauha chadhake aayi 💃😉🥃🔥' },
+      { start: 51, end: 55, text: 'Aayi chikni chameli Chupke akeli Pauha chadhake aayi 💃😉🥃🔥' },
+      { start: 56, end: 60, text: 'Aayi chikni chameli Chupke akeli Pauha chadhake aayi 💃😉🥃🔥' }
+    ]
+  },
+  {
+    title: 'What I Learned',
+    type: 'audio',
+    audio: 'stage3.mp3',
+    lyrics: [
+      { start: 15, end: 19, text: 'Kudiyon ka nasha pyare nasha sab se nasheela hai 💃😍🔥' },
+      { start: 20, end: 23, text: 'Jise dekhoon yahaan woh husn ki baarish me geela hai 🌧️✨😉' },
+      { start: 24, end: 28, text: 'Ishak ke naam pe karte sabhi ab raas leela hai ❤️💫💃🕺' },
+      { start: 29, end: 32, text: 'Main karoon toh saala Character Dheela hai 😞💥🌀', spiral: true },
+      { start: 33, end: 34, text: 'ho ! Main karoon toh saala Character Dheela hai😞 🔥' }
+    ]
+  },
+  {
+    title: 'How I Will Be When You Are Back',
+    type: 'video',
+    video: 'pop.mp4',
+    audio: 'popo.mp3',
+    lyrics: []
+  },
+
+  /* ⭐ STAGE 5 WITH YOUR LETTER */
+  {
+    title: 'Final Letter ❤️',
+    type: 'audio',
+    audio: 'tum.mp3',
+    lyrics: [] // NOT USED because we will use typing animation
+  }
+];
+
+let currentStage = 0;
+let media = null;
+let audio = null;
+const progressBar = document.getElementById('progressBar');
+const stageTitle = document.getElementById('stageTitle');
+const lyricsArea = document.getElementById('lyricsArea');
+const playBtn = document.getElementById('playBtn');
+const nextBtn = document.getElementById('nextBtn');
+const stagePills = document.querySelectorAll('.stage-pill');
+const finalMsg = document.getElementById('finalMsg');
+const videoContainer = document.getElementById('videoContainer');
+const stage4Video = document.getElementById('stage4Video');
+const stage4Audio = document.getElementById('stage4Audio');
+const birthdayTimer = document.getElementById('birthdayTimer');
+
+/* ⭐ TYPING FUNCTION FOR STAGE 5 */
+function typeLetter(text, speed = 35) {
+  lyricsArea.textContent = "";
+  let i = 0;
+  const interval = setInterval(() => {
+    lyricsArea.textContent += text.charAt(i);
+    i++;
+    if (i >= text.length) clearInterval(interval);
+  }, speed);
+}
+
+function resetMedia() {
+  if(media){
+    media.pause();
+    if(media.tagName === 'AUDIO'){
+      media.src = '';
+    } else if(media.tagName === 'VIDEO'){
+      media.pause();
+      media.currentTime = 0;
+      media.removeAttribute('src');
+      media.load();
+    }
+  }
+  if(audio){
+    audio.pause();
+    audio.currentTime = 0;
+  }
+  media = null;
+  audio = null;
+}
+
+function loadStage(idx) {
+  resetMedia();
+
+  currentStage = idx;
+  const s = STAGES[idx];
+  stageTitle.textContent = s.title;
+
+  lyricsArea.textContent = 'Your lyrics will appear here...';
+  lyricsArea.classList.remove('spiral', 'stage-5-lyrics');
+  finalMsg.style.display = 'none';
+
+  if(s.type === 'audio'){
+    videoContainer.style.display = 'none';
+    lyricsArea.style.display = 'flex';
+  } else if(s.type === 'video'){
+    lyricsArea.style.display = 'none';
+    videoContainer.style.display = 'block';
+    stage4Video.src = s.video;
+    stage4Audio.src = s.audio;
+    stage4Video.load();
+    stage4Audio.load();
+  }
+
+  playBtn.disabled = false;
+  nextBtn.disabled = true;
+
+  stagePills.forEach(p => p.classList.remove('active'));
+  stagePills[idx].classList.add('active');
+
+  if(idx === STAGES.length - 1){
+    playBtn.textContent = 'Play Letter';
+  } else {
+    playBtn.textContent = 'Play Music';
+  }
+
+  if(idx === 0){
+    progressBar.style.width = '0%';
+  } else {
+    progressBar.style.width = (idx / (STAGES.length - 1)) * 100 + '%';
+  }
+
+  // Stage 5 smaller font for lyrics
+  if(idx === 4){
+    lyricsArea.classList.add('stage-5-lyrics');
+  } else {
+    lyricsArea.classList.remove('stage-5-lyrics');
+  }
+}
+
+function playStage() {
+  const s = STAGES[currentStage];
+  if(s.type === 'audio'){
+    if(!media){
+      media = new Audio(s.audio);
+      media.load();
+      media.play();
+      playBtn.textContent = 'Pause Music';
+
+      if(currentStage === 0 || currentStage === 1 || currentStage === 2){
+        // Sync lyrics display
+        media.ontimeupdate = () => {
+          const currentTime = media.currentTime;
+          let found = false;
+          for(let l of s.lyrics){
+            if(currentTime >= l.start && currentTime < l.end){
+              if(l.spiral){
+                lyricsArea.classList.add('spiral');
+              } else {
+                lyricsArea.classList.remove('spiral');
+              }
+              if(lyricsArea.textContent !== l.text){
+                lyricsArea.textContent = l.text;
+              }
+              found = true;
+              break;
+            }
+          }
+          if(!found) {
+            lyricsArea.classList.remove('spiral');
+            lyricsArea.textContent = '';
+          }
+
+          // Enable next after last lyric ends
+          if(currentTime > s.lyrics[s.lyrics.length - 1].end - 0.5){
+            nextBtn.disabled = false;
+          }
+        };
+      }
+      else if(currentStage === 4){
+        // Stage 5 - final letter typed out
+        // We play audio once, but show typing text as well
+        media.onended = () => {
+          nextBtn.disabled = false;
+          finalMsg.style.display = 'block';
+        };
+        let letterText = `
+       Dear divyanka
+ i know tu merse gusaa hai bahot 
+But u know for me and u maintaining the long distance is very hard na mai tuzko hug kar sakta 😭na mai tuzko dekh sakta 😭na mai tere asu poch sakta jab tu roye 😭
+I want to hug u tight in my arms yar 😭 i want to give u forehead kisses want to cuddle you very hard 
+Uper se meri chutiya overthinking aur ghatiya dimag😭 
+Tu bimar hai isliye soo nahi pata mai😭
+Tu eak din boli thi na pagal ho gaya hai tu
+Yess ho gaya hu pagal tere pyarr mai i love u soo much u know 😭
+I want to keep u as a queen👸,u are still is my destiny 
+U know i started studying too much  to get high paying job keuki tereko  mall leke jau tereko weekends pe dinner leke jau and complete ur all wishes u wish of 😭
+I  will treat u like a queen not only today tommorow everyday every second 
+my heart will be beat for u always 💗
+I give u my commitment of marriage and that was from my heart 😭
+If you dont love its ok me remember  their is a boy who always loves u 
+I cant force u to choose me but remember my heart will pound for u always 
+Iss chutiya insaan or dumag ko maff kar de 😭
+Ani fakt barii ho pls cause i cant see u with salines 😭😭 never 
+Ani lavkar bari hoo bc🙂 i want yoh ki tu mujhe gali de mujhe ignore kare 🙂
+Tereliye toh abb mai iss duniya mai hu hi nahi 
+Kal maine tereko bola will u block me 😭😭
+U know why keuki i will tryy try tryyy to get u back everyday every hour  mereko esa lagta tu disturb ho jayegi tu  bolgei ye pecche hi pada hai mere isko eak bar bol diya samaj nahi ata kya 😭😭😭  
+Nahi reh pata tere bina samjhi na 😭😭😭 pyar kiya hai tuzse maine 
+Woh bolte na shiddat se pyar karow even if u dont love me i will love u always
+Aur tere alawa koi aur ladki mera dil jit hi nahi sakti 😭😭 it only u onlyyyyyy uuu 💗💗
+At the end i will say -
+ Hum tere bin ab reh nahi sakte Tere bina kya wajood mera Tujh se juda gar ho jaayenge To khud se hi ho jaayenge juda Kyun ki Tum hi ho, ab tum hi ho Zindagi ab tum hi ho Chain bhi, mera dard bhi Meri aashiqui ab tum hi ho
+Lavkar bari hooooo💗💗 
+        `;
+        typeLetter(letterText.trim());
+        media.play();
+      }
+      else{
+        // For other audio stages without lyrics sync
+        media.onended = () => {
+          nextBtn.disabled = false;
+        };
+      }
+    }
+    else{
+      if(media.paused){
+        media.play();
+        playBtn.textContent = 'Pause Music';
+      } else {
+        media.pause();
+        playBtn.textContent = 'Play Music';
+      }
+    }
+  }
+  else if(s.type === 'video'){
+    // Play both video and audio simultaneously
+    if(stage4Video.paused){
+      stage4Video.play();
+      stage4Audio.play();
+      playBtn.textContent = 'Pause Video';
+      nextBtn.disabled = true;
+      stage4Video.onended = () => {
+        nextBtn.disabled = false;
+        playBtn.textContent = 'Play Video';
+      };
+    } else {
+      stage4Video.pause();
+      stage4Audio.pause();
+      playBtn.textContent = 'Play Video';
+    }
+  }
+}
+
+function nextStage() {
+  if(currentStage < STAGES.length -1){
+    loadStage(currentStage + 1);
+  }
+  else {
+    // Finished all stages
+    lyricsArea.textContent = '';
+    playBtn.disabled = true;
+    nextBtn.disabled = true;
+    finalMsg.style.display = 'block';
+  }
+}
+
+/* Stage buttons click */
+stagePills.forEach((p, idx) => {
+  p.addEventListener('click', () => {
+    loadStage(idx);
+  });
+});
+
+/* Play button */
+playBtn.addEventListener('click', playStage);
+
+/* Next button */
+nextBtn.addEventListener('click', nextStage);
+
+/* Initial load */
+loadStage(0);
+
+/* BIRTHDAY COUNTDOWN TIMER */
+function updateBirthdayCountdown() {
+  const now = new Date();
+  let year = now.getFullYear();
+  const birthday = new Date(year, 10, 30, 0, 0, 0); // November 30 (Month is 0-based)
+
+  // If birthday already passed this year, use next year
+  if(now > birthday){
+    birthday.setFullYear(year + 1);
+  }
+
+  const diff = birthday - now;
+
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+  const minutes = Math.floor((diff / (1000 * 60)) % 60);
+  const seconds = Math.floor((diff / 1000) % 60);
+
+  birthdayTimer.textContent = `Countdown to Apsara's Birthday: ${days}d ${hours}h ${minutes}m ${seconds}s`;
+}
+
+setInterval(updateBirthdayCountdown, 1000);
+updateBirthdayCountdown();
+
+</script>
+
+</body>
+</html>
